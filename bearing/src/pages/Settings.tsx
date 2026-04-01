@@ -1,12 +1,45 @@
+import { useState } from 'react';
 import { PageWrapper } from '../components/layout/PageWrapper';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Slider } from '../components/ui/Slider';
+import { Modal } from '../components/ui/Modal';
 import { useTheme } from '../hooks/useTheme';
 import { useUserStore } from '../stores/userStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { storageClear } from '../hooks/useStorage';
 import { SunIcon, MoonIcon } from '../components/icons';
 import type { Theme } from '../types';
+
+function exportAllData(): string {
+  const data: Record<string, unknown> = {};
+  try {
+    const storage = localStorage;
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (key) {
+        try {
+          data[key] = JSON.parse(storage.getItem(key) || '');
+        } catch {
+          data[key] = storage.getItem(key);
+        }
+      }
+    }
+  } catch { /* ignore */ }
+  return JSON.stringify(data, null, 2);
+}
+
+function importData(json: string): boolean {
+  try {
+    const data = JSON.parse(json) as Record<string, unknown>;
+    for (const [key, value] of Object.entries(data)) {
+      localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function Settings() {
   const { theme, setTheme } = useTheme();
@@ -15,11 +48,48 @@ export function Settings() {
   const settings = useSettingsStore((s) => s.settings);
   const updateAIDials = useSettingsStore((s) => s.updateAIDials);
 
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [importStatus, setImportStatus] = useState<string | null>(null);
+
   const themes: { value: Theme; label: string }[] = [
     { value: 'dark', label: 'Dark' },
     { value: 'light', label: 'Light' },
     { value: 'system', label: 'System' },
   ];
+
+  const handleExport = () => {
+    const data = exportAllData();
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bearing-export-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImport = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const success = importData(reader.result as string);
+        setImportStatus(success ? 'Data imported successfully. Reload the page to see changes.' : 'Failed to import data. Check the file format.');
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  };
+
+  const handleClear = () => {
+    storageClear();
+    setShowClearConfirm(false);
+    window.location.reload();
+  };
 
   return (
     <PageWrapper title="Settings" subtitle="Make Bearing yours.">
@@ -29,7 +99,7 @@ export function Settings() {
           <h3 className="font-semibold mb-4" style={{ fontFamily: 'var(--font-display)' }}>
             Profile
           </h3>
-          <div className="flex items-center gap-4 mb-4">
+          <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-full bg-[var(--accent-primary)] flex items-center justify-center text-xl font-semibold text-[var(--text-inverse)]">
               {name ? name.charAt(0).toUpperCase() : '?'}
             </div>
@@ -72,9 +142,12 @@ export function Settings() {
 
         {/* AI Mentor Dials */}
         <Card padding="lg">
-          <h3 className="font-semibold mb-6" style={{ fontFamily: 'var(--font-display)' }}>
+          <h3 className="font-semibold mb-2" style={{ fontFamily: 'var(--font-display)' }}>
             AI Mentor Personality
           </h3>
+          <p className="text-sm text-[var(--text-tertiary)] mb-6">
+            Tune how your AI mentor communicates with you.
+          </p>
           <div className="space-y-6">
             <Slider
               label="Challenge Level"
@@ -122,21 +195,50 @@ export function Settings() {
         {/* Data Management */}
         <Card padding="lg">
           <h3 className="font-semibold mb-4" style={{ fontFamily: 'var(--font-display)' }}>
-            Data
+            Data Management
           </h3>
-          <div className="flex flex-wrap gap-3">
-            <Button variant="secondary" size="sm">
-              Export Data
-            </Button>
-            <Button variant="secondary" size="sm">
-              Import Data
-            </Button>
-            <Button variant="danger" size="sm">
-              Clear All Data
-            </Button>
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-3">
+              <Button variant="secondary" size="sm" onClick={handleExport}>
+                Export Data
+              </Button>
+              <Button variant="secondary" size="sm" onClick={handleImport}>
+                Import Data
+              </Button>
+            </div>
+
+            {importStatus && (
+              <p className="text-sm text-[var(--color-info)]">{importStatus}</p>
+            )}
+
+            <div className="pt-3 border-t border-[var(--border-subtle)]">
+              <Button variant="danger" size="sm" onClick={() => setShowClearConfirm(true)}>
+                Clear All Data
+              </Button>
+              <p className="text-xs text-[var(--text-tertiary)] mt-2">
+                This will permanently delete all your data including domains, goals, tasks, and settings.
+              </p>
+            </div>
           </div>
         </Card>
       </div>
+
+      {/* Clear data confirmation */}
+      <Modal open={showClearConfirm} onClose={() => setShowClearConfirm(false)} title="Clear All Data?">
+        <div className="space-y-4">
+          <p className="text-[var(--text-secondary)]">
+            This will permanently delete all your data. This action cannot be undone.
+          </p>
+          <div className="flex gap-3">
+            <Button variant="ghost" onClick={() => setShowClearConfirm(false)}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={handleClear} fullWidth>
+              Delete Everything
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </PageWrapper>
   );
 }

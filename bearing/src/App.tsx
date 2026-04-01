@@ -16,6 +16,10 @@ import { Settings } from './pages/Settings';
 import { useUserStore } from './stores/userStore';
 import { useSettingsStore } from './stores/settingsStore';
 import { useDomainStore } from './stores/domainStore';
+import { useTaskStore } from './stores/taskStore';
+import { useProjectStore } from './stores/projectStore';
+import { useGoalStore } from './stores/goalStore';
+import { useCaptureStore } from './stores/captureStore';
 import { useTheme } from './hooks/useTheme';
 
 function AppContent() {
@@ -51,14 +55,22 @@ export default function App() {
   const loadProfile = useUserStore((s) => s.loadProfile);
   const loadSettings = useSettingsStore((s) => s.loadSettings);
   const loadDomains = useDomainStore((s) => s.loadDomains);
+  const loadTasks = useTaskStore((s) => s.loadTasks);
+  const loadProjects = useProjectStore((s) => s.loadProjects);
+  const loadGoals = useGoalStore((s) => s.loadGoals);
+  const loadCaptures = useCaptureStore((s) => s.loadCaptures);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     loadProfile();
     loadSettings();
     loadDomains();
+    loadTasks();
+    loadProjects();
+    loadGoals();
+    loadCaptures();
     setReady(true);
-  }, [loadProfile, loadSettings, loadDomains]);
+  }, [loadProfile, loadSettings, loadDomains, loadTasks, loadProjects, loadGoals, loadCaptures]);
 
   if (!ready) {
     return (
