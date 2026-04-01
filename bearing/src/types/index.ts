@@ -85,6 +85,7 @@ export interface Project {
   milestones: Milestone[];
   progress: number;
   level: ItemLevel;
+  notes?: string;
   createdAt: string;
 }
 

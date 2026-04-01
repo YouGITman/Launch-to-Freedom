@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { Badge } from '../components/ui/Badge';
+import { MorphMenu } from '../components/task/MorphMenu';
 import { useDomainStore } from '../stores/domainStore';
 import { useGoalStore } from '../stores/goalStore';
 import { useTaskStore } from '../stores/taskStore';
@@ -18,8 +19,9 @@ import {
   TargetIcon,
   FolderIcon,
   LightningIcon,
+  LayersIcon,
 } from '../components/icons';
-import type { CompassQuadrant } from '../types';
+import type { CompassQuadrant, Task } from '../types';
 
 export function DomainDetail() {
   const { id } = useParams<{ id: string }>();
@@ -39,6 +41,7 @@ export function DomainDetail() {
 
   const projects = useProjectStore((s) => s.projects).filter((p) => p.domainId === id);
 
+  const [morphTask, setMorphTask] = useState<Task | null>(null);
   const [showGoalModal, setShowGoalModal] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [goalTitle, setGoalTitle] = useState('');
@@ -225,6 +228,13 @@ export function DomainDetail() {
                       </Badge>
                     )}
                     <button
+                      onClick={() => setMorphTask(task)}
+                      className="text-[var(--text-tertiary)] hover:text-[var(--accent-primary)] transition-colors"
+                      title="Expand to project"
+                    >
+                      <LayersIcon size={14} />
+                    </button>
+                    <button
                       onClick={() => removeTask(task.id)}
                       className="text-xs text-[var(--text-tertiary)] hover:text-[var(--color-danger)] transition-colors"
                     >
@@ -369,6 +379,21 @@ export function DomainDetail() {
             </Button>
           </div>
         </div>
+      </Modal>
+
+      {/* Morph Modal */}
+      <Modal
+        open={!!morphTask}
+        onClose={() => setMorphTask(null)}
+        title="Expand Task"
+      >
+        {morphTask && (
+          <MorphMenu
+            task={morphTask}
+            onClose={() => setMorphTask(null)}
+            onMorphed={() => navigate('/projects')}
+          />
+        )}
       </Modal>
     </PageWrapper>
   );
