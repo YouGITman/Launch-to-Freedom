@@ -7,8 +7,8 @@ import { Modal } from '../components/ui/Modal';
 import { useTheme } from '../hooks/useTheme';
 import { useUserStore } from '../stores/userStore';
 import { useSettingsStore } from '../stores/settingsStore';
-import { storageClear } from '../hooks/useStorage';
-import { SunIcon, MoonIcon } from '../components/icons';
+import { storageClear, storageGet, storageSet } from '../hooks/useStorage';
+import { SunIcon, MoonIcon, CheckIcon } from '../components/icons';
 import type { Theme } from '../types';
 
 function exportAllData(): string {
@@ -112,6 +112,60 @@ export function Settings() {
               />
             </div>
           </div>
+        </Card>
+
+        {/* AI API Key */}
+        <Card padding="lg">
+          <h3 className="font-semibold mb-2" style={{ fontFamily: 'var(--font-display)' }}>
+            AI Mentor
+          </h3>
+          <p className="text-sm text-[var(--text-tertiary)] mb-4">
+            Connect your Anthropic API key to enable the AI Mentor. Your key is stored locally.
+          </p>
+          {storageGet<string>('ai:apiKey', '') ? (
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 text-[var(--color-success)]">
+                <CheckIcon size={14} />
+                <span className="text-sm">API key set</span>
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  storageSet('ai:apiKey', '');
+                  window.location.reload();
+                }}
+              >
+                Remove
+              </Button>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <input
+                type="password"
+                placeholder="sk-ant-..."
+                className="flex-1 px-3 py-2 rounded-[var(--radius-md)] bg-[var(--bg-elevated)] border border-[var(--border-default)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none focus:border-[var(--accent-primary)]"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    const val = (e.target as HTMLInputElement).value.trim();
+                    if (val) {
+                      storageSet('ai:apiKey', val);
+                      window.location.reload();
+                    }
+                  }
+                }}
+              />
+              <Button size="sm" onClick={(e) => {
+                const input = (e.target as HTMLElement).previousElementSibling as HTMLInputElement;
+                if (input?.value?.trim()) {
+                  storageSet('ai:apiKey', input.value.trim());
+                  window.location.reload();
+                }
+              }}>
+                Save
+              </Button>
+            </div>
+          )}
         </Card>
 
         {/* Theme */}

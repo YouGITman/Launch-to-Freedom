@@ -8,6 +8,7 @@ import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { Badge } from '../components/ui/Badge';
 import { MorphMenu } from '../components/task/MorphMenu';
+import { GuidedCreation } from '../components/ai/GuidedCreation';
 import { useDomainStore } from '../stores/domainStore';
 import { useGoalStore } from '../stores/goalStore';
 import { useTaskStore } from '../stores/taskStore';
@@ -20,6 +21,7 @@ import {
   FolderIcon,
   LightningIcon,
   LayersIcon,
+  CompassIcon,
 } from '../components/icons';
 import type { CompassQuadrant, Task } from '../types';
 
@@ -41,9 +43,15 @@ export function DomainDetail() {
 
   const projects = useProjectStore((s) => s.projects).filter((p) => p.domainId === id);
 
+  const addProject = useProjectStore((s) => s.addProject);
+  const addMilestone = useProjectStore((s) => s.addMilestone);
+
   const [morphTask, setMorphTask] = useState<Task | null>(null);
   const [showGoalModal, setShowGoalModal] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
+  const [showGuidedGoal, setShowGuidedGoal] = useState(false);
+  const [showGuidedProject, setShowGuidedProject] = useState(false);
+  const [guidedTitle, setGuidedTitle] = useState('');
   const [goalTitle, setGoalTitle] = useState('');
   const [goalDeadline, setGoalDeadline] = useState('');
   const [taskTitle, setTaskTitle] = useState('');
@@ -137,9 +145,14 @@ export function DomainDetail() {
                 Goals
               </h3>
             </div>
-            <Button size="sm" variant="ghost" icon={<PlusIcon size={14} />} onClick={() => setShowGoalModal(true)}>
-              Add Goal
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button size="sm" variant="ghost" icon={<CompassIcon size={14} />} onClick={() => { setGuidedTitle(''); setShowGuidedGoal(true); }}>
+                Guided
+              </Button>
+              <Button size="sm" variant="ghost" icon={<PlusIcon size={14} />} onClick={() => setShowGoalModal(true)}>
+                Add Goal
+              </Button>
+            </div>
           </div>
 
           {goals.length === 0 ? (
@@ -274,11 +287,16 @@ export function DomainDetail() {
 
         {/* Projects section */}
         <div>
-          <div className="flex items-center gap-2 mb-3">
-            <FolderIcon size={18} className="text-[var(--text-tertiary)]" />
-            <h3 className="text-sm font-medium text-[var(--text-tertiary)] uppercase tracking-wider">
-              Projects
-            </h3>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <FolderIcon size={18} className="text-[var(--text-tertiary)]" />
+              <h3 className="text-sm font-medium text-[var(--text-tertiary)] uppercase tracking-wider">
+                Projects
+              </h3>
+            </div>
+            <Button size="sm" variant="ghost" icon={<CompassIcon size={14} />} onClick={() => { setGuidedTitle(''); setShowGuidedProject(true); }}>
+              Guided
+            </Button>
           </div>
           {projects.length === 0 ? (
             <Card padding="md" className="text-center">
@@ -392,6 +410,117 @@ export function DomainDetail() {
             task={morphTask}
             onClose={() => setMorphTask(null)}
             onMorphed={() => navigate('/projects')}
+          />
+        )}
+      </Modal>
+
+      {/* Guided Goal Creation */}
+      <Modal open={showGuidedGoal} onClose={() => setShowGuidedGoal(false)} title="Guided Goal Creation">
+        {!guidedTitle ? (
+          <div className="space-y-4">
+            <Input
+              label="What's the goal about?"
+              value={goalTitle}
+              onChange={(e) => setGoalTitle(e.target.value)}
+              placeholder="e.g. Build a 6-month emergency fund"
+              autoFocus
+            />
+            <div className="flex gap-3 pt-2">
+              <Button variant="ghost" onClick={() => setShowGuidedGoal(false)}>Cancel</Button>
+              <Button fullWidth disabled={!goalTitle.trim()} onClick={() => setGuidedTitle(goalTitle.trim())}>
+                Start Guided Flow
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <GuidedCreation
+            itemType="goal"
+            title={guidedTitle}
+            domain={domain}
+            onCancel={() => { setShowGuidedGoal(false); setGuidedTitle(''); setGoalTitle(''); }}
+            onComplete={(result) => {
+              addGoal({
+                title: guidedTitle,
+                domainId: domain.id,
+                deadline: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                milestones: result.milestones.map((ms) => ({
+                  id: crypto.randomUUID(),
+                  title: ms.title,
+                  targetDate: new Date(Date.now() + ms.daysFromNow * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                  completed: false,
+                  tasks: [],
+                })),
+                description: result.description,
+              });
+              result.tasks.forEach((taskTitle) => {
+                addTask({
+                  title: taskTitle,
+                  domainId: domain.id,
+                  status: 'todo',
+                  quadrant: 'momentum',
+                  level: 'task',
+                });
+              });
+              setShowGuidedGoal(false);
+              setGuidedTitle('');
+              setGoalTitle('');
+            }}
+          />
+        )}
+      </Modal>
+
+      {/* Guided Project Creation */}
+      <Modal open={showGuidedProject} onClose={() => setShowGuidedProject(false)} title="Guided Project Creation">
+        {!guidedTitle ? (
+          <div className="space-y-4">
+            <Input
+              label="What's the project about?"
+              value={goalTitle}
+              onChange={(e) => setGoalTitle(e.target.value)}
+              placeholder="e.g. Redesign personal website"
+              autoFocus
+            />
+            <div className="flex gap-3 pt-2">
+              <Button variant="ghost" onClick={() => setShowGuidedProject(false)}>Cancel</Button>
+              <Button fullWidth disabled={!goalTitle.trim()} onClick={() => setGuidedTitle(goalTitle.trim())}>
+                Start Guided Flow
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <GuidedCreation
+            itemType="project"
+            title={guidedTitle}
+            domain={domain}
+            onCancel={() => { setShowGuidedProject(false); setGuidedTitle(''); setGoalTitle(''); }}
+            onComplete={(result) => {
+              const newProject = addProject({
+                title: guidedTitle,
+                domainId: domain.id,
+                status: 'not-started',
+                deadline: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                description: result.description,
+                milestones: [],
+                level: 'project',
+              });
+              result.milestones.forEach((ms) => {
+                const targetDate = new Date(Date.now() + ms.daysFromNow * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+                addMilestone(newProject.id, ms.title, targetDate);
+              });
+              result.tasks.forEach((t) => {
+                addTask({
+                  title: t,
+                  domainId: domain.id,
+                  status: 'todo',
+                  quadrant: 'momentum',
+                  level: 'task',
+                  projectId: newProject.id,
+                });
+              });
+              setShowGuidedProject(false);
+              setGuidedTitle('');
+              setGoalTitle('');
+            }}
           />
         )}
       </Modal>

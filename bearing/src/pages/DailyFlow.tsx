@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
+import { AISuggestionCard } from '../components/ai/AISuggestionCard';
 import { useTaskStore } from '../stores/taskStore';
 import { useDomainStore } from '../stores/domainStore';
 import {
@@ -95,6 +96,9 @@ export function DailyFlow() {
             </Card>
           </motion.div>
         )}
+
+        {/* AI Focus Suggestion */}
+        <AISuggestionCard type="daily" />
 
         {/* Compass Matrix */}
         <div>

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { PageWrapper } from '../components/layout/PageWrapper';
@@ -8,7 +8,10 @@ import { useTaskStore } from '../stores/taskStore';
 import { useGoalStore } from '../stores/goalStore';
 import { useProjectStore } from '../stores/projectStore';
 import { Card } from '../components/ui/Card';
-import { StarIcon, LightningIcon, FireIcon, CalendarIcon, CheckIcon } from '../components/icons';
+import { AISuggestionCard } from '../components/ai/AISuggestionCard';
+import { MentorChat } from '../components/ai/MentorChat';
+import { Button } from '../components/ui/Button';
+import { StarIcon, LightningIcon, FireIcon, CalendarIcon, CheckIcon, CompassIcon } from '../components/icons';
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -145,6 +148,7 @@ export function Compass() {
   const tasks = useTaskStore((s) => s.tasks);
   const goals = useGoalStore((s) => s.goals);
   const projects = useProjectStore((s) => s.projects);
+  const [mentorOpen, setMentorOpen] = useState(false);
 
   const today = new Date().toISOString().split('T')[0];
 
@@ -269,6 +273,15 @@ export function Compass() {
           </Card>
         </motion.div>
 
+        {/* AI Focus suggestion */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.15 }}
+        >
+          <AISuggestionCard type="focus" />
+        </motion.div>
+
         {/* What matters most */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -370,7 +383,28 @@ export function Compass() {
             </div>
           </motion.div>
         )}
+        {/* Mentor button */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          className="flex justify-center"
+        >
+          <Button
+            variant="ghost"
+            icon={<CompassIcon size={16} />}
+            onClick={() => setMentorOpen(true)}
+          >
+            Talk to your Mentor
+          </Button>
+        </motion.div>
       </div>
+
+      <MentorChat
+        open={mentorOpen}
+        onClose={() => setMentorOpen(false)}
+        title="Your Mentor"
+      />
     </PageWrapper>
   );
 }
