@@ -1,18 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, lazy, Suspense } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { AppLayout } from './components/layout/AppLayout';
 import { Onboarding } from './pages/Onboarding';
-import { Compass } from './pages/Compass';
-import { Domains } from './pages/Domains';
-import { DomainDetail } from './pages/DomainDetail';
-import { Projects } from './pages/Projects';
-import { ProjectDetail } from './pages/ProjectDetail';
-import { DailyFlow } from './pages/DailyFlow';
-import { QuickCapture } from './pages/QuickCapture';
-import { Vault } from './pages/Vault';
-import { Reflect } from './pages/Reflect';
-import { Settings } from './pages/Settings';
 import { useUserStore } from './stores/userStore';
 import { useSettingsStore } from './stores/settingsStore';
 import { useDomainStore } from './stores/domainStore';
@@ -21,6 +11,26 @@ import { useProjectStore } from './stores/projectStore';
 import { useGoalStore } from './stores/goalStore';
 import { useCaptureStore } from './stores/captureStore';
 import { useTheme } from './hooks/useTheme';
+
+// Lazy load pages for code splitting
+const Compass = lazy(() => import('./pages/Compass').then((m) => ({ default: m.Compass })));
+const Domains = lazy(() => import('./pages/Domains').then((m) => ({ default: m.Domains })));
+const DomainDetail = lazy(() => import('./pages/DomainDetail').then((m) => ({ default: m.DomainDetail })));
+const Projects = lazy(() => import('./pages/Projects').then((m) => ({ default: m.Projects })));
+const ProjectDetail = lazy(() => import('./pages/ProjectDetail').then((m) => ({ default: m.ProjectDetail })));
+const DailyFlow = lazy(() => import('./pages/DailyFlow').then((m) => ({ default: m.DailyFlow })));
+const QuickCapture = lazy(() => import('./pages/QuickCapture').then((m) => ({ default: m.QuickCapture })));
+const Vault = lazy(() => import('./pages/Vault').then((m) => ({ default: m.Vault })));
+const Reflect = lazy(() => import('./pages/Reflect').then((m) => ({ default: m.Reflect })));
+const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
+
+function PageLoader() {
+  return (
+    <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="w-8 h-8 skeleton rounded-full" />
+    </div>
+  );
+}
 
 function AppContent() {
   const profile = useUserStore((s) => s.profile);
@@ -33,21 +43,23 @@ function AppContent() {
   }
 
   return (
-    <Routes>
-      <Route element={<AppLayout />}>
-        <Route path="/" element={<Compass />} />
-        <Route path="/domains" element={<Domains />} />
-        <Route path="/domains/:id" element={<DomainDetail />} />
-        <Route path="/projects" element={<Projects />} />
-        <Route path="/projects/:id" element={<ProjectDetail />} />
-        <Route path="/today" element={<DailyFlow />} />
-        <Route path="/capture" element={<QuickCapture />} />
-        <Route path="/vault" element={<Vault />} />
-        <Route path="/reflect" element={<Reflect />} />
-        <Route path="/settings" element={<Settings />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Compass />} />
+          <Route path="/domains" element={<Domains />} />
+          <Route path="/domains/:id" element={<DomainDetail />} />
+          <Route path="/projects" element={<Projects />} />
+          <Route path="/projects/:id" element={<ProjectDetail />} />
+          <Route path="/today" element={<DailyFlow />} />
+          <Route path="/capture" element={<QuickCapture />} />
+          <Route path="/vault" element={<Vault />} />
+          <Route path="/reflect" element={<Reflect />} />
+          <Route path="/settings" element={<Settings />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }
 

@@ -10,6 +10,7 @@ import { useProjectStore } from '../stores/projectStore';
 import { Card } from '../components/ui/Card';
 import { AISuggestionCard } from '../components/ai/AISuggestionCard';
 import { MentorChat } from '../components/ai/MentorChat';
+import { DeadlineAlerts } from '../components/alerts/DeadlineAlerts';
 import { Button } from '../components/ui/Button';
 import { StarIcon, LightningIcon, FireIcon, CalendarIcon, CheckIcon, CompassIcon } from '../components/icons';
 
@@ -280,6 +281,15 @@ export function Compass() {
           transition={{ duration: 0.4, delay: 0.15 }}
         >
           <AISuggestionCard type="focus" />
+        </motion.div>
+
+        {/* Deadline Alerts */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+        >
+          <DeadlineAlerts />
         </motion.div>
 
         {/* What matters most */}

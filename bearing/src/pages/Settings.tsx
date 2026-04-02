@@ -248,10 +248,14 @@ export function Settings() {
 
         {/* Data Management */}
         <Card padding="lg">
-          <h3 className="font-semibold mb-4" style={{ fontFamily: 'var(--font-display)' }}>
+          <h3 className="font-semibold mb-2" style={{ fontFamily: 'var(--font-display)' }}>
             Data Management
           </h3>
-          <div className="space-y-3">
+          <p className="text-xs text-[var(--text-tertiary)] mb-4">
+            All data is stored locally in your browser. Export regularly to back up.
+          </p>
+
+          <div className="space-y-4">
             <div className="flex flex-wrap gap-3">
               <Button variant="secondary" size="sm" onClick={handleExport}>
                 Export Data
@@ -262,8 +266,23 @@ export function Settings() {
             </div>
 
             {importStatus && (
-              <p className="text-sm text-[var(--color-info)]">{importStatus}</p>
+              <p className={`text-sm ${importStatus.includes('success') ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'}`}>
+                {importStatus}
+              </p>
             )}
+
+            <p className="text-xs text-[var(--text-tertiary)]" style={{ fontFamily: 'var(--font-mono)' }}>
+              Storage used: ~{(() => {
+                let total = 0;
+                try {
+                  for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key) total += (localStorage.getItem(key) || '').length;
+                  }
+                } catch { /* ignore */ }
+                return total < 1024 ? `${total} B` : total < 1048576 ? `${(total / 1024).toFixed(1)} KB` : `${(total / 1048576).toFixed(1)} MB`;
+              })()}
+            </p>
 
             <div className="pt-3 border-t border-[var(--border-subtle)]">
               <Button variant="danger" size="sm" onClick={() => setShowClearConfirm(true)}>
